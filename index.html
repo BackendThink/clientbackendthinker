@@ -2,9 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Run the kitchen</title>
-<meta name="description" content="Solve six problems in a restaurant kitchen and learn what backend engineering really is.">
+<meta name="description" content="A backend engineering game: sort frontend from backend, run a restaurant kitchen, follow a request on its round trip, and serve order tickets on HTTP, status codes and REST.">
 <meta property="og:title" content="Run the kitchen: a backend engineering game">
-<meta property="og:description" content="Solve six problems in a restaurant kitchen and learn what backend engineering really is.">
+<meta property="og:description" content="A backend engineering game: sort frontend from backend, run a restaurant kitchen, follow a request on its round trip, and serve order tickets on HTTP, status codes and REST.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#ffc83d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c8352b'/%3E%3Cpath d='M10 25v-8q-5-1-4-6t7-4q3-3 6 0 6-1 7 4t-4 6v8z' fill='%23fff'/%3E%3C/svg%3E">
@@ -35,11 +35,25 @@ h1{font-size:34px}
 </style>
 <header><h1>Run the kitchen</h1>
 <div class="sw" role="group" aria-label="Labels in the picture"><button id="wR" aria-pressed="true">Restaurant words</button><button id="wA" aria-pressed="false">App words</button></div></header>
+<style>
+#chap{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#chap button{background:var(--card);min-height:36px;padding:6px 12px;font-size:14px;border-radius:999px}
+#chap button span{opacity:.6;margin-right:4px}
+#chap button[aria-current=step]{background:var(--ink);color:var(--bg)}
+</style>
+<nav id="chap" aria-label="Chapters"><button data-s="sort"><span>1</span>Front or back</button><button data-s="fix"><span>2</span>Run the kitchen</button><button data-s="flow"><span>3</span>Follow the order</button><button data-s="quiz"><span>4</span>Order tickets</button></nav>
 <section id="ask"><div id="step"></div><h2 id="ttl"></h2><p id="story">You run everything behind the wall. Guests only ever see the dining room.</p></section>
 
 <style>
 #scene{display:grid;grid-template-columns:1fr 1fr;border-radius:18px;overflow:hidden;border:6px solid #2b0d14;background:#2b0d14;gap:6px}
 .room{position:relative}
+.room::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 7px #7bd15a;opacity:0;transition:opacity .3s}
+.room.hit::after{opacity:1;animation:pulse .9s ease-in-out 2}
+@keyframes pulse{50%{opacity:.25}}
+#scene{position:relative}
+#chip{position:absolute;z-index:2;left:calc(25% + 50% * var(--p,0));top:10%;transform:translate(-50%,-50%);background:#fff;color:#2b0d14;border:3px solid #2b0d14;border-radius:10px;padding:6px 12px;font:800 16px/1.2 ui-monospace,Menlo,monospace;white-space:nowrap;box-shadow:0 4px 0 #2b0d1466;transition:left .8s cubic-bezier(.5,0,.3,1),top .8s cubic-bezier(.5,0,.3,1),background .3s}
+#chip.ok{background:#9be07f}#chip.err{background:#ffb4a2}
+@media(max-width:600px){#chip{left:50%;top:calc(4% + 47% * var(--p,0))}}
 .room svg{display:block;width:100%;height:100%}
 .room b{position:absolute;left:10px;top:10px;background:#2b0d14;color:#fff;font:400 17px/1 "Lilita One","Arial Black",sans-serif;padding:7px 11px;border-radius:8px}
 svg text{font:800 20px "Nunito Sans",system-ui,sans-serif;fill:#2b0d14;text-anchor:middle}
@@ -55,8 +69,9 @@ svg text{font:800 20px "Nunito Sans",system-ui,sans-serif;fill:#2b0d14;text-anch
 @media(max-width:600px){#scene{grid-template-columns:1fr}.room:first-child{height:185px}h1{font-size:30px}#ask{min-height:0}#ask h2{font-size:23px}}
 </style>
 <div id="scene">
-<div class="room"><b data-w="Dining room|Frontend">Dining room</b><svg id="din" viewBox="0 0 500 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Dining room with guests waiting for food"></svg></div>
-<div class="room"><b data-w="Kitchen|Backend">Kitchen</b><svg id="kit" viewBox="0 0 500 400" role="img" aria-label="Kitchen, where each fix you choose appears"></svg></div>
+<div class="room" id="rD"><b data-w="Dining room|Frontend">Dining room</b><svg id="din" viewBox="0 0 500 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Dining room with guests waiting for food"></svg></div>
+<div class="room" id="rK"><b data-w="Kitchen|Backend">Kitchen</b><svg id="kit" viewBox="0 0 500 400" role="img" aria-label="Kitchen, where each fix you choose appears"></svg></div>
+<div id="chip" aria-hidden="true" hidden></div>
 </div>
 
 <style>
@@ -74,6 +89,135 @@ svg text{font:800 20px "Nunito Sans",system-ui,sans-serif;fill:#2b0d14;text-anch
 </style>
 <section id="play"><div id="opts"></div><p id="msg" role="status"></p>
 <div id="done" tabindex="-1" hidden><h2 id="dT"></h2><p id="d1"></p><p id="d2"></p><button id="next"></button></div></section>
+
+<style>
+#sort{margin-top:16px}
+#sBtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#sBtns button{background:var(--card);text-align:left;box-shadow:0 4px 0 #2b0d1455;font-size:19px;padding:14px 18px}
+#sBtns button small{display:block;font-size:15px;font-weight:400;margin-top:2px}
+#sBtns button:hover:not(:disabled){transform:translateY(-2px)}
+#sBtns button:disabled{cursor:default}
+#sBtns button.right{background:var(--teal);color:var(--onteal)}
+#sBtns button.wrong{opacity:.55;text-decoration:line-through}
+#sMsg{margin-top:14px;font-weight:700}
+#sNext,#sGo{background:var(--teal);color:var(--onteal);margin-top:12px;padding-inline:24px}
+.go{background:var(--teal);color:var(--onteal);margin-top:12px;padding-inline:24px}
+#flow,#quiz,#final{margin-top:16px}
+#flow .fl{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+#flow h3{font:400 20px/1.1 "Lilita One","Arial Black",sans-serif;margin:0 0 8px}
+#fDone{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:6px}
+#fDone:empty::after{content:"Nothing yet. Tap the step that happens first.";opacity:.75}
+#fDone li{counter-increment:n;background:var(--teal);color:var(--onteal);border-radius:12px;padding:8px 12px 8px 46px;position:relative}
+#fDone li::before{content:counter(n);position:absolute;left:11px;top:9px;width:25px;height:25px;border-radius:50%;background:var(--onteal);color:var(--teal);font-weight:800;text-align:center;line-height:25px}
+#fDone li b,#fBtns b{display:block}
+#fBtns{display:grid;gap:8px}
+#fBtns button,#qBtns button{background:var(--card);text-align:left;box-shadow:0 4px 0 #2b0d1455}
+#fBtns small{display:block;font-weight:400;font-size:15px}
+#fBtns button:hover,#qBtns button:hover:not(:disabled){transform:translateY(-2px)}
+#fBtns button.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#fMsg,#qMsg{margin-top:14px;font-weight:700}
+#qBtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+#qBtns button{font-size:17px}
+#qBtns button:disabled{cursor:default}
+#qBtns button.right{background:var(--teal);color:var(--onteal)}
+#qBtns button.wrong{opacity:.55;text-decoration:line-through}
+#final .sheet{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#final article{background:var(--card);border-radius:18px;padding:18px 20px}
+#final h2{font-size:24px;margin-bottom:8px}
+#final p+p{margin-top:8px}
+#final table{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+#final th,#final td{text-align:left;padding:6px 8px 6px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);vertical-align:top}
+#final th{border-top:0}
+#final code,#final pre{font-family:ui-monospace,Menlo,monospace}
+#final code{font-weight:700;font-size:15px}
+#final pre{background:color-mix(in srgb,currentColor 7%,transparent);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.4;white-space:pre-wrap;margin:10px 0 0}
+#final ol,#final ul{margin:8px 0 0;padding-left:22px}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}
+.four dt{font-weight:800}.four dd{margin:0;font-size:15px}
+.tag{display:inline-block;border-radius:6px;padding:0 6px;font-weight:800;color:#2b0d14}
+.t2{background:#bfe6cf}.t4{background:#f6dca0}.t5{background:#f5c0b3}
+#final .end{grid-column:1/-1;background:none;padding:0}
+@media(max-width:700px){#final .sheet,.four,#flow .fl{grid-template-columns:1fr}}
+#sDone{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#sDone article{background:var(--card);border-radius:18px;padding:18px 20px}
+#sDone h2{font-size:24px;margin-bottom:4px}
+#sDone .short{font-weight:800;font-size:18px;margin-bottom:8px}
+#sDone ul{margin:8px 0 0;padding-left:20px}
+#sDone h3{font-size:15px;margin:12px 0 0;text-transform:uppercase;letter-spacing:.04em}
+#sDone .end{grid-column:1/-1;background:none;padding:0}
+@media(max-width:600px){#sBtns,#sDone{grid-template-columns:1fr}}
+</style>
+<section id="sort" hidden>
+<div id="sBtns"><button id="sF">Dining room<small>Frontend: what users see and interact with</small></button><button id="sB">Kitchen<small>Backend: what happens behind the scenes</small></button></div>
+<p id="sMsg" role="status"></p><button id="sNext" hidden></button>
+<div id="sDone" tabindex="-1" hidden>
+<article><h2>Frontend</h2><p class="short">What users see and interact with.</p>
+<p>The frontend presents information and data to users through the application’s user interface (UI). It focuses on how users interact with the app, making sure information is displayed clearly and user actions are handled properly.</p>
+<h3>In a restaurant app</h3><ul><li>Displays the menu</li><li>Lets customers select meals</li><li>Lets them place orders</li><li>Shows the order status</li></ul></article>
+<article><h2>Backend</h2><p class="short">What happens behind the scenes to make everything work.</p>
+<p>The backend handles server-side operations and business logic. It processes, stores, retrieves and manages data, and makes the app’s parts work together securely, efficiently and reliably.</p>
+<h3>In a restaurant app</h3><ul><li>Checks meal availability</li><li>Processes orders</li><li>Calculates prices</li><li>Manages payments</li><li>Stores order information</li><li>Updates order statuses</li></ul></article>
+<div class="end"><p>Next, you run the kitchen. Six problems will show you what backend engineering really involves.</p><button id="sGo">Start the kitchen problems</button></div>
+</div>
+</section>
+
+<section id="flow" hidden>
+<div class="fl"><div><h3>The order’s path so far</h3><ol id="fDone"></ol></div><div id="fPick"><h3>Steps to place</h3><div id="fBtns"></div></div></div>
+<p id="fMsg" role="status"></p>
+<div id="fEnd" hidden><button id="fGo" class="go">Next: order tickets</button></div>
+</section>
+
+<section id="quiz" hidden>
+<div id="qBtns"></div>
+<p id="qMsg" role="status"></p><button id="qNext" class="go" hidden></button>
+</section>
+
+<section id="final" hidden><div class="sheet">
+<article><h2>What backend engineering is</h2>
+<p>Building, maintaining and managing the server-side logic of a web or mobile app. It goes beyond building APIs: the backend is responsible for the software’s core structure.</p>
+<dl class="four"><div><dt>Scalability</dt><dd>Handles more users as the app grows. In the game: the second cook.</dd></div><div><dt>Sustainability</dt><dd>Stays maintainable over time. In the game: standard slips and the watch board.</dd></div><div><dt>Performance</dt><dd>Handles requests efficiently. In the game: the ready pot of stew.</dd></div><div><dt>Security</dt><dd>Protects users and their data. In the game: ID checks and keys.</dd></div></dl></article>
+<article><h2>The restaurant’s COO</h2>
+<p>A backend engineer is like a restaurant’s Chief Operating Officer (COO): overseeing the whole operation so everything runs smoothly.</p>
+<table><thead><tr><th>The restaurant COO…</th><th>The backend engineer…</th></tr></thead><tbody>
+<tr><td>Handles a high volume of customers without slowing down</td><td>Keeps the app stable as the number of users grows</td></tr>
+<tr><td>Makes sure every order is processed successfully</td><td>Handles user requests efficiently</td></tr>
+<tr><td>Makes sure all parts of the operation work together</td><td>Keeps the app working reliably behind the scenes</td></tr></tbody></table></article>
+<article><h2>Client and server, over HTTP</h2>
+<p><b>Client:</b> the app or device people use (a browser, a mobile app, a desktop app). It displays information, collects input, sends requests and shows the responses.</p>
+<p><b>Server:</b> handles business logic, talks to databases, authenticates and authorizes users, validates data, manages security and returns responses.</p>
+<p><b>HTTP</b> carries requests and responses between them. <b>HTTPS</b> is the secure version: it encrypts them with TLS, so nobody can read or change data such as passwords in transit.</p></article>
+<article><h2>HTTP methods</h2><p>The method tells the server what action the client wants.</p>
+<table><thead><tr><th>Method</th><th>Purpose</th><th>Example</th></tr></thead><tbody>
+<tr><td><code>GET</code></td><td>Retrieve information</td><td>Get all exercises</td></tr>
+<tr><td><code>POST</code></td><td>Create information</td><td>Create an exercise</td></tr>
+<tr><td><code>PUT</code></td><td>Replace an existing resource</td><td>Replace an entire exercise</td></tr>
+<tr><td><code>PATCH</code></td><td>Partially update information</td><td>Change an exercise’s title</td></tr>
+<tr><td><code>DELETE</code></td><td>Remove information</td><td>Delete an exercise</td></tr></tbody></table></article>
+<article><h2>Status codes</h2><p>After processing a request, the server returns a code that says how it went.</p>
+<table><tbody>
+<tr><td><span class="tag t2">200</span></td><td>OK</td><td>Request successful</td></tr>
+<tr><td><span class="tag t2">201</span></td><td>Created</td><td>Resource created</td></tr>
+<tr><td><span class="tag t2">204</span></td><td>No Content</td><td>Success, nothing to send back</td></tr>
+<tr><td><span class="tag t4">400</span></td><td>Bad Request</td><td>Invalid request</td></tr>
+<tr><td><span class="tag t4">401</span></td><td>Unauthorized</td><td>Log in first</td></tr>
+<tr><td><span class="tag t4">403</span></td><td>Forbidden</td><td>Logged in, but not allowed</td></tr>
+<tr><td><span class="tag t4">404</span></td><td>Not Found</td><td>Resource not found</td></tr>
+<tr><td><span class="tag t5">500</span></td><td>Internal Server Error</td><td>Something broke on the server</td></tr></tbody></table>
+<p style="margin-top:10px"><span class="tag t2">2xx</span> success · <span class="tag t4">4xx</span> client error · <span class="tag t5">5xx</span> server error</p></article>
+<article><h2>REST in four rules</h2>
+<ol><li><b>Resources have URLs.</b> Name things, not actions: <code>/api/exercises</code></li><li><b>Methods express the action.</b> GET reads, POST creates, DELETE removes.</li><li><b>Requests are stateless.</b> Each one carries all the server needs.</li><li><b>Data is usually JSON.</b> A format both sides can read.</li></ol>
+<pre>GET /api/exercises/1
+
+200 OK
+{ "id": 1, "title": "Cell structure", "subject": "Biology" }</pre></article>
+<article style="grid-column:1/-1"><h2>Your practical: build a simple API</h2>
+<p>Goal: build an API and consume it from an existing frontend.</p>
+<ol><li><b>Create the server:</b> set up a small backend project that runs locally.</li><li><b>Add an endpoint:</b> <code>GET /api/exercises</code> returns a list as JSON.</li><li><b>Test it alone:</b> call it from a browser or an API client and expect <code>200</code>.</li><li><b>Connect the frontend:</b> fetch the endpoint and display the exercises.</li></ol>
+<p><b>You’re done when</b> the exercises shown in the frontend come from your API, not from hard-coded data.</p>
+<p><b>If the browser blocks the request</b> because the frontend and the API run on different ports, enable CORS on the backend.</p></article>
+<div class="end"><button id="again" class="go">Play again</button></div>
+</div></section>
 </main>
 <script>{
 const $=i=>document.getElementById(i);
@@ -96,7 +240,59 @@ const R=[
 {n:9,t:'A stove failed and nobody noticed',s:'Guests complained before the kitchen knew. What do you change?',
  o:[['Put up a board that warns you of faults'],['Wait for guests to tell you next time','Then guests are your alarm, and some will simply leave.'],['Fix this stove and carry on as before','Good, but the next failure will surprise you too.']],a:0,
  h:'This is monitoring',r:'You see trouble as it starts and fix it before guests feel it.',b:'In an app, logs, metrics and alerts tell engineers when something is slow or broken.'}];
-let S={i:0,won:false,miss:[],first:0,app:false,end:false},timers=[];
+// warm-up cards: [task, 0 = frontend / 1 = backend, why]
+const C=[
+['Show the menu with photos and prices',0,'Guests see the menu on screen. Displaying information is the frontend’s job.'],
+['Check whether the house stew is still available',1,'Guests never see this check. The backend looks at the stock before accepting the order.'],
+['Let a guest tap meals to add them to the cart',0,'Selecting meals is a user interaction, and the frontend handles it.'],
+['Calculate the total price, with tax',1,'Prices are calculated by the backend, so a guest’s device cannot change them.'],
+['Show a “Place order” button',0,'The button is what the guest presses. What happens after the press is the backend’s work.'],
+['Charge the guest’s card',1,'Payments are managed securely behind the scenes by the backend.'],
+['Process the order and send it to the cooks',1,'Processing orders is business logic, so it is backend work.'],
+['Show “Your order is being cooked”',0,'Showing the order status to the guest is frontend work.'],
+['Change the status to “Ready” when the food is done',1,'The backend updates the status. The frontend only displays it.'],
+['Save the order so it is not lost',1,'Storing order information is backend work, usually in a database.']];
+// chapter 3: request and response lifecycle [step, what happens]
+const F=[
+['Client request','The app sends GET /api/menu to the backend.'],
+['Network','The request travels over HTTPS.'],
+['Server receives it','The backend identifies the resource asked for: the menu.'],
+['Validation and auth','Is the request valid? Is this guest allowed to see it?'],
+['Business logic','Which dishes are available tonight?'],
+['Database','The backend reads those dishes from the database.'],
+['Server responds','It sends the menu as JSON, with the status 200 OK.'],
+['Client receives it','The app displays the menu to the guest.']];
+const FO=[4,0,6,2,7,3,1,5],FP=[0,.1,.5,.9,1,1,1,.5,0];
+// chapter 4: [topic, ticket, options, answer, why, ticket on the scene: [before, after, from, to]]
+const T=[
+['Client and server','The client is the app or device people use. The server receives requests, processes them and returns responses.'],
+['HTTP and HTTPS','HTTP carries requests and responses between client and server. HTTPS is the secure version: it encrypts them with TLS.'],
+['HTTP methods','The method tells the server what action the client wants. Pick the method for this ticket.'],
+['Status codes','After processing a request, the server returns a status code: 2xx success, 4xx client error, 5xx server error.'],
+['REST','REST is a style for designing APIs on top of HTTP: URLs name things, and methods say the action.']];
+const M=['GET','POST','PUT','PATCH','DELETE'],tk=(u,m)=>['? '+u,m+' '+u,0,1],rs=c=>['Processing…',c,1,0];
+const Q=[
+[0,'A guest opens the restaurant app on their phone. Which part is the client?',['The app on the guest’s phone','The machine that processes orders','The database of dishes'],0,'The client is the application or device people interact with: a browser, a mobile app or a desktop app.'],
+[0,'A guest asks to see their past orders. Who must check that they are logged in?',['The client, before it shows the button','The server, before it sends any orders','Nobody: the link is private enough'],1,'Authenticating and authorizing users is the server’s job. People can change the client, so the server checks every request.'],
+[1,'A guest pays by card in the app. How should the card details travel?',['Over plain HTTP, because the server is trusted','Over HTTPS, encrypted with TLS','Hidden inside the page’s design'],1,'HTTPS encrypts the traffic with TLS, so nobody on the network can read or change the card details in transit.'],
+[2,'Show the guest the full menu.',M,0,'GET retrieves information without changing anything.',tk('/api/menu','GET')],
+[2,'Place a new order.',M,1,'POST creates something new: here, an order.',tk('/api/orders','POST')],
+[2,'Change only the table number on order 42.',M,3,'PATCH updates part of a resource. Only the table number changes.',tk('/api/orders/42','PATCH')],
+[2,'Replace order 42 with a completely new order.',M,2,'PUT replaces the whole resource with the new version you send.',tk('/api/orders/42','PUT')],
+[2,'Cancel order 42 and remove it.',M,4,'DELETE removes the resource.',tk('/api/orders/42','DELETE')],
+[3,'The new order was saved. What does the server answer?',['200 OK','201 Created','204 No Content','500 Internal Server Error'],1,'201 Created means a new resource was made. It is the usual answer to a successful POST.',rs('201 Created')],
+[3,'The order arrived without any dishes in it.',['200 OK','400 Bad Request','404 Not Found','500 Internal Server Error'],1,'400 Bad Request: the request itself is invalid. It is a 4xx code because the client sent something wrong.',rs('400 Bad Request')],
+[3,'A guest who is not logged in asks for “my orders”.',['200 OK','401 Unauthorized','403 Forbidden','404 Not Found'],1,'401 Unauthorized: the server does not know who you are, so log in first.',rs('401 Unauthorized')],
+[3,'A logged-in guest tries to open the staff-only stock page.',['400 Bad Request','401 Unauthorized','403 Forbidden','500 Internal Server Error'],2,'403 Forbidden: the server knows who you are, but you are not allowed in. Compare it with 401.',rs('403 Forbidden')],
+[3,'The guest asks for dish 999, which does not exist.',['200 OK','400 Bad Request','404 Not Found','500 Internal Server Error'],2,'404 Not Found: the resource is not there.',rs('404 Not Found')],
+[3,'A bug crashes the kitchen’s code while it handles an order.',['400 Bad Request','403 Forbidden','404 Not Found','500 Internal Server Error'],3,'500 Internal Server Error: the request was fine, but something broke on the server. 5xx means the server is at fault.',rs('500 Server Error')],
+[4,'Which URL follows REST style for the list of orders?',['/api/getAllOrders','/api/orders','/api/orders/showTheList'],1,'REST names things, not actions. The method (GET) already says what to do.'],
+[4,'REST requests are stateless. What does that mean?',['The server remembers your earlier requests','Each request carries everything the server needs','Requests carry no data at all'],1,'Each request stands on its own, so any server can handle it. That also makes scaling easier.'],
+[4,'In what format does a REST API usually send data?',['JSON','A screenshot','Plain sentences'],0,'JSON is a text format both sides can read, for example {"id": 1, "dish": "House stew"}.']];
+const reset={sort:{j:0,pick:null,sc:0},fix:{i:0,won:false,miss:[],first:0,end:false},flow:{f:0,fm:0},quiz:{q:0,qp:null,qs:0}};
+const fresh=()=>({stage:'sort',app:false,...structuredClone(reset.sort),...structuredClone(reset.fix),...structuredClone(reset.flow),...structuredClone(reset.quiz)});
+let fMsg='',shake=-1;
+let S=fresh(),timers=[];
 
 // dining room
 const skin=['#7a4a2e','#c98d62','#5a3420','#e8b58e','#8f5a38'],top_=['#ffc83d','#1d8a84','#f6efe2','#3e5fa8','#f08a5d'];
@@ -142,46 +338,103 @@ $('kit').innerHTML=`<rect width="500" height="400" fill="#d9efec"/><g stroke="#b
 
 const cls=(id,off)=>$(id).classList.toggle('off',off);
 const feed=(k,y)=>{$('g'+k).classList.toggle('fed',y);$('g'+k).classList.toggle('wait',!y);$('p'+k).style.opacity=y?1:0};
+const late=()=>['flow','quiz','final'].includes(S.stage);
 function words(){
-  $('cl').innerHTML=S.i>4||S.i===4&&S.won||S.end?lab(262,372,140,'Two cooks|Two servers'):lab(262,372,80,'Cook|Server');
+  $('cl').innerHTML=late()||S.i>4||S.i===4&&S.won||S.end?lab(262,372,140,'Two cooks|Two servers'):lab(262,372,80,'Cook|Server');
   document.querySelectorAll('[data-w]').forEach(e=>e.textContent=e.dataset.w.split('|')[+S.app]);
   $('wR').setAttribute('aria-pressed',!S.app);$('wA').setAttribute('aria-pressed',S.app)}
-function draw(anim){
+function chip(t,p){const c=$('chip');c.hidden=t==null;if(t==null)return;c.textContent=t;c.style.setProperty('--p',p);c.className=/^2/.test(t)?'ok':/^[45]/.test(t)?'err':''}
+function scene(anim){
   timers.forEach(clearTimeout);timers=[];
-  const q=R[S.i],ok=S.won;
-  for(let k=0;k<6;k++)cls('f'+k,!(k<S.i||k===S.i&&ok));
-  const two=S.i>4||S.i===4&&ok;$('ck1').style.transform=two?'translateX(-48px)':'';
-  const bad=S.i===2&&!ok;cls('stranger',!bad);$('door').style.display=bad?'none':'';
-  const sm=S.i===5&&!ok;cls('smoke',!sm);$('fire').style.opacity=sm?0:1;
-  const pile=ok?0:S.i===0?0:Math.min(5,S.i+1);
+  const L=late(),i=L?5:S.i,ok=L||S.won,q=R[i];
+  for(let k=0;k<6;k++)cls('f'+k,!(k<i||k===i&&ok));
+  const two=i>4||i===4&&ok;$('ck1').style.transform=two?'translateX(-48px)':'';
+  const bad=i===2&&!ok;cls('stranger',!bad);$('door').style.display=bad?'none':'';
+  const sm=i===5&&!ok;cls('smoke',!sm);$('fire').style.opacity=sm?0:1;
+  const pile=ok?0:i===0?0:Math.min(5,i+1);
   for(let k=0;k<5;k++){const f=()=>cls('s'+k,k>=pile);ok&&anim?timers.push(setTimeout(f,300+k*260)):f()}
   for(let k=0;k<9;k++){cls('g'+k,k>=q.n);
-    if(ok&&k<q.n&&anim)timers.push(setTimeout(()=>feed(k,true),500+k*190));else feed(k,ok&&k<q.n)}
-  $('step').textContent=S.end?'Closing time':`Problem ${S.i+1} of ${R.length}`;
-  $('ttl').textContent=S.end?'Every table was served':q.t;
-  $('story').textContent=S.end?'Switch between restaurant words and app words to see what you built.':(S.i?'':'You run everything behind the wall. Guests only see the dining room. ')+q.s;
+    if(ok&&k<q.n&&anim)timers.push(setTimeout(()=>feed(k,true),500+k*190));else feed(k,ok&&k<q.n)}}
+const set=(a,b,c)=>{$('step').textContent=a;$('ttl').textContent=b;$('story').textContent=c};
+function draw(anim){
+  const st=S.stage;scene(anim);
+  ['sort','play','flow','quiz','final'].forEach(id=>$(id).hidden=id!==(st==='fix'?'play':st));
+  document.querySelectorAll('#chap button').forEach(b=>b.setAttribute('aria-current',b.dataset.s===st?'step':'false'));
+  $('rD').classList.remove('hit');$('rK').classList.remove('hit');chip(null);
+  ({sort:dSort,fix:dFix,flow:dFlow,quiz:dQuiz,final:dFinal})[st]();
+  words()}
+function dSort(){
+  const fin=S.j>=C.length,c=C[S.j],p=S.pick;
+  set(fin?'Warm-up complete':`Warm-up: card ${S.j+1} of ${C.length}`,fin?'Frontend and backend':c[0],
+    fin?`You sorted ${S.sc} of ${C.length} cards correctly.`:'In a restaurant app, who handles this: the dining room (frontend) or the kitchen (backend)?');
+  $('sBtns').hidden=fin;$('sDone').hidden=!fin;
+  ['sF','sB'].forEach((id,k)=>{const b=$(id);b.disabled=fin||p!=null;b.className=fin||p==null?'':k===c[1]?'right':k===p?'wrong':''});
+  $('sMsg').textContent=fin||p==null?'':(p===c[1]?'Correct. ':'Not quite. ')+c[2];
+  $('sNext').hidden=fin||p==null;$('sNext').textContent=S.j<C.length-1?'Next card':'See the summary';
+  if(!fin&&p!=null)$(c[1]?'rK':'rD').classList.add('hit')}
+function dFix(){
+  const q=R[S.i],ok=S.won;
+  set(S.end?'Closing time':`Problem ${S.i+1} of ${R.length}`,S.end?'Every table was served':q.t,
+    S.end?'Switch between restaurant words and app words to see what you built.':(S.i?'':'You run everything behind the wall. Guests only see the dining room. ')+q.s);
   $('opts').hidden=ok;$('done').hidden=!ok;$('msg').hidden=ok;
   $('opts').innerHTML=q.o.map((o,k)=>`<button id="o${k}" data-k="${k}" ${S.miss.includes(k)?'disabled':''}>${o[0]}</button>`).join('');
   $('msg').textContent=S.miss.length?q.o[S.miss.at(-1)][1]+' Try another.':'';
   if(S.end){$('dT').textContent='That is backend engineering';
     $('d1').textContent=`You solved six problems, ${S.first} on the first try. Only one of them was about the API, which is why backend engineering goes beyond building APIs.`;
     $('d2').textContent='Like a restaurant’s Chief Operating Officer (COO), a backend engineer keeps every part working together, processes every request, and stays steady at peak hours. When it works, users never notice.';
-    $('next').textContent='Play again'}
-  else{$('dT').textContent=q.h;$('d1').textContent=q.r;$('d2').textContent=q.b;$('next').textContent=S.i<5?'Next problem':'See what you built'}
-  words()}
+    $('next').textContent='Next: follow an order'}
+  else{$('dT').textContent=q.h;$('d1').textContent=q.r;$('d2').textContent=q.b;$('next').textContent=S.i<5?'Next problem':'See what you built'}}
+function dFlow(){
+  const f=S.f,fin=f>=F.length;
+  set(fin?'Order delivered':`Follow the order: step ${f+1} of ${F.length}`,fin?'Every request makes this round trip':'A guest opens the menu in the app. What happens next?',
+    fin?`You placed all ${F.length} steps ${S.fm?`with ${S.fm} wrong move${S.fm>1?'s':''}`:'without a wrong move'}. Steps 3 to 7 all happen in the backend: the guest only sees the first tap and the last screen.`:'Tap the steps in the order they happen, from the guest’s tap to the menu on screen. Watch the ticket travel.');
+  $('fDone').innerHTML=F.slice(0,f).map(s=>`<li><b>${s[0]}</b>${s[1]}</li>`).join('');
+  $('fBtns').innerHTML=FO.filter(k=>k>=f).map(k=>`<button data-k="${k}"${k===shake?' class="shake"':''}><b>${F[k][0]}</b><small>${F[k][1]}</small></button>`).join('');
+  shake=-1;$('fPick').hidden=fin;$('fEnd').hidden=!fin;$('fMsg').textContent=fin?'':fMsg;
+  chip(f>=7?'200 OK + JSON':'GET /api/menu',FP[f]);
+  if(f>=3&&f<=6)$('rK').classList.add('hit')}
+function dQuiz(){
+  const q=Q[S.q],p=S.qp;
+  set(`Order tickets: ${T[q[0]][0]} · ${S.q+1} of ${Q.length}`,q[1],T[q[0]][1]);
+  $('qBtns').innerHTML=q[2].map((o,k)=>`<button data-k="${k}" ${p!=null?'disabled':''} class="${p==null?'':k===q[3]?'right':k===p?'wrong':''}">${o}</button>`).join('');
+  $('qMsg').textContent=p==null?'':(p===q[3]?'Correct. ':'Not quite. ')+q[4];
+  $('qNext').hidden=p==null;$('qNext').textContent=S.q<Q.length-1?'Next ticket':'See your recap';
+  const c=q[5];if(c)chip(p==null?c[0]:c[1],p==null?c[2]:c[3])}
+function dFinal(){
+  set('Module 1 complete','You ran the whole restaurant',
+    `Front or back: ${S.sc} of ${C.length}. Kitchen problems solved on the first try: ${S.first} of ${R.length}. Order path: ${S.fm} wrong move${S.fm===1?'':'s'}. Order tickets: ${S.qs} of ${Q.length}. Keep this recap for your practical.`)}
+const start=st=>{S={...S,...structuredClone(reset[st]),stage:st};fMsg='';draw();scrollTo(0,0)};
+$('chap').onclick=e=>{const b=e.target.closest('button');if(b)start(b.dataset.s)};
 $('opts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;
   if(k===R[S.i].a){S.won=true;if(!S.miss.length)S.first++;draw(true);$('done').focus({preventScroll:true});$('done').scrollIntoView({block:'nearest'})}
   else{S.miss.push(k);draw()}};
 $('next').onclick=()=>{
-  if(S.end)S={i:0,won:false,miss:[],first:0,app:false,end:false};
-  else if(S.i<5)S={...S,i:S.i+1,won:false,miss:[]};
+  if(S.end)return start('flow');
+  if(S.i<5)S={...S,i:S.i+1,won:false,miss:[]};
   else{S.end=true;S.app=true}
   draw();scrollTo(0,0)};
 $('wR').onclick=()=>{S.app=false;words()};$('wA').onclick=()=>{S.app=true;words()};
+const pick=k=>{if(S.pick!=null||S.j>=C.length)return;S.pick=k;if(k===C[S.j][1])S.sc++;draw();$('sNext').focus({preventScroll:true})};
+$('sF').onclick=()=>pick(0);$('sB').onclick=()=>pick(1);
+$('sNext').onclick=()=>{S.j++;S.pick=null;draw();if(S.j>=C.length)scrollTo(0,0);else $('sF').focus({preventScroll:true})};
+$('sGo').onclick=()=>start('fix');
+$('fBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;
+  if(k===S.f){S.f++;fMsg=S.f<F.length?`Yes: ${F[k][0].toLowerCase()}.`:''}
+  else{S.fm++;shake=k;fMsg=`Not yet. “${F[k][0]}” comes later. What has to happen before it?`}
+  draw();(S.f<F.length?$('fBtns').querySelector('button'):$('fGo')).focus({preventScroll:true})};
+$('fGo').onclick=()=>start('quiz');
+$('qBtns').onclick=e=>{const b=e.target.closest('button');if(!b||S.qp!=null)return;const k=+b.dataset.k;
+  S.qp=k;if(k===Q[S.q][3])S.qs++;draw();$('qNext').focus({preventScroll:true})};
+$('qNext').onclick=()=>{if(S.q<Q.length-1){S.q++;S.qp=null;draw();$('qBtns').querySelector('button').focus({preventScroll:true})}else{S.q=Q.length;S.qp=null;S.stage='final';draw();scrollTo(0,0)}};
+$('again').onclick=()=>{S=fresh();fMsg='';draw();scrollTo(0,0)};
 // Progress is remembered in this browser only.
 const KEY='run-the-kitchen';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&R[d.i]&&Array.isArray(d.miss))S={...S,...d}}catch{}
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&R[d.i]&&Array.isArray(d.miss)){S={...S,...d};
+  if(!['sort','fix','flow','quiz','final'].includes(S.stage))S.stage=d.i||d.won||d.end?'fix':'sort';
+  if(!(S.j>=0&&S.j<=C.length))Object.assign(S,reset.sort);
+  if(!(S.f>=0&&S.f<=F.length))Object.assign(S,reset.flow);
+  if(!(S.q>=0&&S.q<=Q.length)||S.stage==='quiz'&&S.q>=Q.length)Object.assign(S,{q:0,qp:null,qs:0})}}catch{}
 document.addEventListener('click',save);
 draw();
 }</script></body></html>
