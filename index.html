@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Run the kitchen</title>
+<meta name="description" content="Solve six problems in a restaurant kitchen and learn what backend engineering really is.">
+<meta property="og:title" content="Run the kitchen: a backend engineering game">
+<meta property="og:description" content="Solve six problems in a restaurant kitchen and learn what backend engineering really is.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ffc83d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c8352b'/%3E%3Cpath d='M10 25v-8q-5-1-4-6t7-4q3-3 6 0 6-1 7 4t-4 6v8z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:wght@400;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc83d,#35101a);--ink:light-dark(#2b0d14,#ffeccb);--card:light-dark(#fff,#521c2a);--teal:light-dark(#0b5f5b,#7fe0d3);--onteal:light-dark(#fff,#0a2b29)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:auto;padding:18px 16px 40px}
+h1,h2{font-family:"Lilita One","Arial Black",sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0;max-width:66ch}
+button{font-family:inherit;font-size:16px;font-weight:700;line-height:1.3;color:inherit;min-height:44px;cursor:pointer;border:0;border-radius:12px;padding:12px 16px}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+h1{font-size:34px}
+.sw{display:flex;background:var(--card);border-radius:14px;padding:4px}
+.sw button{background:none;padding:8px 14px;font-size:15px}
+.sw [aria-pressed=true]{background:var(--teal);color:var(--onteal)}
+#ask{margin:16px 0 14px;min-height:112px}
+#ask h2{font-size:26px;margin:2px 0 6px}
+#step{font-weight:800;font-size:15px}
+</style>
+<header><h1>Run the kitchen</h1>
+<div class="sw" role="group" aria-label="Labels in the picture"><button id="wR" aria-pressed="true">Restaurant words</button><button id="wA" aria-pressed="false">App words</button></div></header>
+<section id="ask"><div id="step"></div><h2 id="ttl"></h2><p id="story">You run everything behind the wall. Guests only ever see the dining room.</p></section>
+
+<style>
+#scene{display:grid;grid-template-columns:1fr 1fr;border-radius:18px;overflow:hidden;border:6px solid #2b0d14;background:#2b0d14;gap:6px}
+.room{position:relative}
+.room svg{display:block;width:100%;height:100%}
+.room b{position:absolute;left:10px;top:10px;background:#2b0d14;color:#fff;font:400 17px/1 "Lilita One","Arial Black",sans-serif;padding:7px 11px;border-radius:8px}
+svg text{font:800 20px "Nunito Sans",system-ui,sans-serif;fill:#2b0d14;text-anchor:middle}
+.it{transition:opacity .3s,transform .5s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
+.it.off{opacity:0;transform:scale(.4)}
+.g{transition:opacity .4s,transform .4s;transform-box:fill-box}
+.g.off{opacity:0;transform:translateY(30px)}
+.plate,.bub{transition:opacity .3s}
+.wait .plate,.fed .bub{opacity:0}
+.wait .smile,.fed .flat{display:none}
+.cook{animation:bob 1.1s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-5px)}}
+@media(max-width:600px){#scene{grid-template-columns:1fr}.room:first-child{height:185px}h1{font-size:30px}#ask{min-height:0}#ask h2{font-size:23px}}
+</style>
+<div id="scene">
+<div class="room"><b data-w="Dining room|Frontend">Dining room</b><svg id="din" viewBox="0 0 500 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Dining room with guests waiting for food"></svg></div>
+<div class="room"><b data-w="Kitchen|Backend">Kitchen</b><svg id="kit" viewBox="0 0 500 400" role="img" aria-label="Kitchen, where each fix you choose appears"></svg></div>
+</div>
+
+<style>
+#play{margin-top:16px}
+#opts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#opts button{background:var(--card);text-align:left;box-shadow:0 4px 0 #2b0d1455}
+#opts button:hover{transform:translateY(-2px)}
+#opts button:disabled{opacity:.5;text-decoration:line-through;transform:none;cursor:default}
+#msg{margin-top:14px;font-weight:700}
+#done{background:var(--teal);color:var(--onteal);border-radius:18px;padding:20px 22px;margin-top:0}
+#done h2{font-size:26px;margin-bottom:6px}
+#done p+p{margin-top:8px}
+#next{background:var(--onteal);color:var(--teal);margin-top:16px;padding-inline:24px}
+@media(max-width:600px){#opts{grid-template-columns:1fr}}
+</style>
+<section id="play"><div id="opts"></div><p id="msg" role="status"></p>
+<div id="done" tabindex="-1" hidden><h2 id="dT"></h2><p id="d1"></p><p id="d2"></p><button id="next"></button></div></section>
+</main>
+<script>{
+const $=i=>document.getElementById(i);
+const R=[
+{n:3,t:'Waiters are shouting orders',s:'Two tables got the wrong meal because the kitchen misheard. What do you change?',
+ o:[['Print a bigger, brighter menu','A clearer menu helps guests choose, but that is the dining room. The kitchen still mishears the order.'],['Write every order on a standard slip'],['Ask the waiters to shout louder','Louder is still unclear. The two sides need an agreed format.']],a:1,
+ h:'This is an API',r:'Every order now arrives in the same clear format, so the kitchen knows exactly what is wanted.',b:'In an app, an API (Application Programming Interface) is the agreed way for the frontend to ask the backend for something and get an answer.'},
+{n:4,t:'You sold fish you do not have',s:'The cook keeps the stock count in his head, and tonight he forgot. What do you change?',
+ o:[['Record all stock in one shared book'],['Buy far more fish than you need','That hides the problem for a night. You still do not know what you have.'],['Let each waiter keep a private list','Now there are several lists that disagree. You need one trusted record.']],a:0,
+ h:'This is a database',r:'There is one trusted record, and it is still there tomorrow.',b:'In an app, the database stores accounts, orders and messages, so nothing depends on memory.'},
+{n:5,t:'A stranger is in the storeroom',s:'Someone walked straight in and nobody stopped them. What do you change?',
+ o:[['Hang a curtain over the storeroom door','Hiding a door does not lock it. Anyone who finds it can still walk in.'],['Trust people who look like staff','Looking right is not proof. You need to check.'],['Check staff ID and limit who holds a key']],a:2,
+ h:'This is authentication and authorization',r:'The ID proves who someone is. The key decides where they may go.',b:'In an app, authentication is logging in. Authorization decides what your account is allowed to see or change.'},
+{n:7,t:'Everyone wants the house stew',s:'It is cooked from zero for each order, so every table waits. What do you change?',
+ o:[['Take the stew off the menu','That is faster, but guests lose the dish they came for.'],['Keep a fresh pot of stew ready to serve'],['Cook each order in a smaller pot','You are still starting from zero every time.']],a:1,
+ h:'This is caching',r:'The popular dish is ready, so it goes out at once. You replace the pot before it goes stale.',b:'In an app, a cache keeps often-used results close by, so the backend does not repeat the same slow work.'},
+{n:9,t:'It is peak hour and orders pile up',s:'One cook is facing a full dining room. What do you change?',
+ o:[['Repaint the dining room','It looks nicer, but the food is no faster. The delay is behind the wall.'],['Tell the cook to skip some orders','Every order has to be processed. Losing some is worse than being slow.'],['Add a second cook and share the orders']],a:2,
+ h:'This is scaling',r:'Two cooks split the work, so a full room still gets served.',b:'In an app, you add servers and a load balancer shares requests between them, so it stays stable as users grow.'},
+{n:9,t:'A stove failed and nobody noticed',s:'Guests complained before the kitchen knew. What do you change?',
+ o:[['Put up a board that warns you of faults'],['Wait for guests to tell you next time','Then guests are your alarm, and some will simply leave.'],['Fix this stove and carry on as before','Good, but the next failure will surprise you too.']],a:0,
+ h:'This is monitoring',r:'You see trouble as it starts and fix it before guests feel it.',b:'In an app, logs, metrics and alerts tell engineers when something is slow or broken.'}];
+let S={i:0,won:false,miss:[],first:0,app:false,end:false},timers=[];
+
+// dining room
+const skin=['#7a4a2e','#c98d62','#5a3420','#e8b58e','#8f5a38'],top_=['#ffc83d','#1d8a84','#f6efe2','#3e5fa8','#f08a5d'];
+const seats=[[90,322],[200,322],[310,322],[420,322],[60,232],[150,232],[240,232],[330,232],[430,232]];
+const guest=([x,y],k)=>`<g id="g${k}" class="g off wait"><g transform="translate(${x} ${y})">
+<path d="M-31 40q0-38 31-38t31 38z" fill="${top_[k%5]}"/><path d="M8 3q23 5 23 37H12z" fill="#0002"/>
+<circle cy="-16" r="21" fill="${skin[k%5]}"/><path d="${k%2?'M-22-14q-3-27 22-27t22 27q-8-14-22-14t-22 14z':'M-23-4q-6-38 23-38t23 38q-3-20-10-24-14 6-26 0-8 6-10 24z'}" fill="${k%3?'#22110f':'#5b2a17'}"/>
+<circle cx="-7" cy="-15" r="2.4"/><circle cx="7" cy="-15" r="2.4"/>
+<path class="smile" d="M-8-8q8 9 16 0" fill="none" stroke="#1a0808" stroke-width="2.6" stroke-linecap="round"/>
+<path class="flat" d="M-6-4q6-5 12 0" fill="none" stroke="#1a0808" stroke-width="2.6" stroke-linecap="round"/>
+<g class="bub"><path d="M14-58h34a7 7 0 0 1 7 7v14a7 7 0 0 1-7 7H30l-10 8v-8h-6a7 7 0 0 1-7-7v-14a7 7 0 0 1 7-7z" fill="#fff"/><circle cx="21" cy="-44" r="3"/><circle cx="31" cy="-44" r="3"/><circle cx="41" cy="-44" r="3"/></g></g></g>`;
+const plate=([x,y],k)=>`<g id="p${k}" style="opacity:0;transition:opacity .3s"><ellipse cx="${x}" cy="${y+38}" rx="27" ry="8" fill="#fff"/><path d="M${x-17} ${y+36}q17-20 34 0z" fill="#e2622b"/><circle cx="${x+5}" cy="${y+31}" r="4" fill="#4f9a3a"/></g>`;
+const table=y=>`<rect y="${y}" width="500" height="14" fill="#8a4a24"/><rect y="${y+14}" width="500" height="26" fill="#5f2e14"/>`;
+$('din').innerHTML=`<rect width="500" height="400" fill="#c8352b"/><rect y="150" width="500" height="250" fill="#a42822"/><rect y="146" width="500" height="7" fill="#f0a63a"/>
+<rect x="30" y="58" width="150" height="80" rx="6" fill="#1c2450"/><circle cx="145" cy="80" r="11" fill="#ffe9a8"/><path d="M30 138v-28h28v-14h26v24h30v-18h34v12h32v24z" fill="#111737"/><rect x="30" y="58" width="150" height="80" rx="6" fill="none" stroke="#5f2e14" stroke-width="7"/><path d="M105 58v80" stroke="#5f2e14" stroke-width="5"/>
+<path d="M250 0v50" stroke="#2b0d14" stroke-width="3"/><path d="M215 76q0-28 35-28t35 28z" fill="#ffc83d"/><path d="M215 76h70l45 90H170z" fill="#ffe08a" opacity=".16"/>
+<rect x="330" y="28" width="145" height="112" rx="6" fill="#23332f" stroke="#8a4a24" stroke-width="7"/><path d="M350 78h70M350 96h84M350 114h58" stroke="#cfe3dc" stroke-width="4" stroke-linecap="round"/><path d="M448 78h8M448 96h8M448 114h8" stroke="#ffc83d" stroke-width="4" stroke-linecap="round"/><text x="402" y="60" style="fill:#fff" data-w="Menu|Screen">Menu</text>
+${seats.slice(4).map((s,k)=>guest(s,k+4)).join('')}${table(262)}${seats.slice(4).map((s,k)=>plate(s,k+4)).join('')}
+${seats.slice(0,4).map(guest).join('')}${table(352)}${seats.slice(0,4).map(plate).join('')}`;
+
+// kitchen
+const lab=(x,y,w,t)=>`<rect x="${x-w/2}" y="${y-17}" width="${w}" height="24" rx="6" fill="#ffc83d"/><text x="${x}" y="${y+1}" data-w="${t}">${t.split('|')[0]}</text>`;
+const cook=(x,c,s)=>`<g transform="translate(${x} 262)"><g class="cook"><path d="M-28 56V26q0-22 28-22t28 22v30z" fill="#fff"/><path d="M10 5q18 4 18 21v30H12z" fill="#d5dfe0"/><path d="M-12 5L0 18 12 5z" fill="${c}"/><circle cy="-12" r="19" fill="${s}"/><circle cx="-6" cy="-12" r="2.3"/><circle cx="6" cy="-12" r="2.3"/><path d="M-6-4q6 6 12 0" fill="none" stroke="#1a0808" stroke-width="2.4" stroke-linecap="round"/><path d="M-18-22v-14q-12-3-8-15t16-8q10-10 20 0 12-4 16 8t-8 15v14z" fill="#fff"/><path d="M-18-27h36v6h-36z" fill="#d5dfe0"/></g></g>`;
+let tiles='';for(let y=40;y<330;y+=40)tiles+=`<path d="M0 ${y}h500" />`;for(let x=50;x<500;x+=50)tiles+=`<path d="M${x} 0v330"/>`;
+$('kit').innerHTML=`<rect width="500" height="400" fill="#d9efec"/><g stroke="#bcdcd8" stroke-width="2">${tiles}</g><rect y="325" width="500" height="75" fill="#0b5f5b"/><rect y="325" width="500" height="6" fill="#084744"/>
+<rect x="8" y="64" width="146" height="96" fill="#2b0d14"/><rect x="16" y="72" width="130" height="80" fill="#a42822"/><rect x="2" y="152" width="158" height="12" fill="#8fa9a8"/><rect x="10" y="76" width="142" height="8" fill="#cfd8d8"/>
+<g id="slips">${[0,1,2,3,4].map(k=>`<g class="it off" id="s${k}"><rect x="${20+k*26}" y="80" width="21" height="36" fill="#fff" stroke="#2b0d14"/><path d="M${24+k*26} 92h13M${24+k*26} 99h13M${24+k*26} 106h8" stroke="#c8352b" stroke-width="2"/></g>`).join('')}</g>
+<g class="it off" id="f0"><rect x="58" y="126" width="44" height="26" rx="3" fill="#ffc83d" stroke="#2b0d14" stroke-width="2"/><path d="M65 135h30M65 143h20" stroke="#2b0d14" stroke-width="3"/>${lab(81,187,130,'Order slips|API')}</g>
+<rect x="180" y="98" width="140" height="8" fill="#8a4a24"/><rect x="180" y="156" width="140" height="8" fill="#8a4a24"/>
+<g><rect x="190" y="70" width="22" height="28" rx="4" fill="#e2622b"/><rect x="218" y="64" width="20" height="34" rx="4" fill="#4f9a3a"/><circle cx="256" cy="87" r="11" fill="#c8352b"/><circle cx="279" cy="87" r="11" fill="#c8352b"/><path d="M290 98q4-26 14-26t14 26z" fill="#c9a26b"/><rect x="188" y="126" width="26" height="30" rx="4" fill="#3e5fa8"/><rect x="288" y="122" width="26" height="34" rx="4" fill="#f0a63a"/></g>
+<g class="it off" id="f1"><path d="M222 116h54v40h-54z" fill="#0b5f5b"/><path d="M228 118h48v33h-48z" fill="#fff"/><path d="M234 127h34M234 134h34M234 141h22" stroke="#0b5f5b" stroke-width="3"/>${lab(250,187,120,'Stock book|Database')}</g>
+<g class="it off" id="f5"><rect x="350" y="62" width="138" height="96" rx="8" fill="#14211f" stroke="#8fa9a8" stroke-width="6"/><path d="M362 124h22l10-32 15 48 11-26h20" fill="none" stroke="#7fe0d3" stroke-width="4" stroke-linejoin="round"/><circle cx="462" cy="86" r="8" fill="#7bd15a"/><circle cx="462" cy="110" r="8" fill="#7bd15a"/><circle cx="462" cy="134" r="8" fill="#7bd15a"/>${lab(419,187,132,'Watch board|Monitoring')}</g>
+<rect x="374" y="216" width="104" height="114" fill="#5f2e14"/><rect x="382" y="224" width="88" height="106" fill="#1c0a08"/>
+<g id="stranger" class="it off"><path d="M402 330v-34q0-20 24-20t24 20v34z" fill="#4a4458"/><circle cx="426" cy="258" r="17" fill="#c98d62"/><path d="M406 254q2-20 20-20t20 20z" fill="#2c2838"/><path d="M414 257h24" stroke="#111" stroke-width="7"/></g>
+<g id="door"><rect x="382" y="224" width="88" height="106" fill="#9a5a2e"/><path d="M392 234h68v36h-68zM392 280h68v40h-68z" fill="none" stroke="#5f2e14" stroke-width="4"/><circle cx="461" cy="276" r="5" fill="#ffc83d"/></g>
+<g class="it off" id="f2"><path d="M416 268v-9q0-12 11-12t11 12v9" fill="none" stroke="#8fa9a8" stroke-width="6"/><rect x="408" y="266" width="38" height="30" rx="5" fill="#ffc83d" stroke="#2b0d14" stroke-width="2"/><circle cx="427" cy="280" r="4"/><path d="M427 280v9" stroke="#000" stroke-width="3"/>${lab(417,372,158,'ID and keys|Access checks')}</g>
+<rect x="14" y="276" width="132" height="54" fill="#8fa9a8"/><rect x="8" y="268" width="144" height="11" fill="#eef4f4"/>
+<g class="it off" id="f3"><path d="M42 226h74v34q0 9-9 9H51q-9 0-9-9z" fill="#c8352b"/><path d="M98 226h18v34q0 9-9 9h-9z" fill="#8f1f19"/><ellipse cx="79" cy="226" rx="38" ry="8" fill="#e98a3a"/><path d="M34 240h8M116 240h8" stroke="#2b0d14" stroke-width="7" stroke-linecap="round"/><path d="M66 212q-7-9 0-17M88 212q-7-9 0-17" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>${lab(80,372,120,'Stew ready|Cache')}</g>
+<g id="ck1" style="transition:transform .5s">${cook(262,'#c8352b','#7a4a2e')}</g><g class="it off" id="f4">${cook(310,'#ffc83d','#e8b58e')}</g>
+<rect x="180" y="300" width="166" height="30" fill="#39484a"/><rect x="174" y="292" width="178" height="10" fill="#1d2829"/><g id="fire" fill="#ff9d2e"><path d="M204 293q-7-10 3-18 10 9 4 18zM318 293q-7-10 3-18 10 9 4 18z"/></g>
+<g id="smoke" class="it off" fill="#5b6263" opacity=".9"><circle cx="205" cy="280" r="13"/><circle cx="220" cy="262" r="17"/><circle cx="203" cy="242" r="20"/><circle cx="222" cy="222" r="16"/></g>
+<g id="cl"></g>`;
+
+const cls=(id,off)=>$(id).classList.toggle('off',off);
+const feed=(k,y)=>{$('g'+k).classList.toggle('fed',y);$('g'+k).classList.toggle('wait',!y);$('p'+k).style.opacity=y?1:0};
+function words(){
+  $('cl').innerHTML=S.i>4||S.i===4&&S.won||S.end?lab(262,372,140,'Two cooks|Two servers'):lab(262,372,80,'Cook|Server');
+  document.querySelectorAll('[data-w]').forEach(e=>e.textContent=e.dataset.w.split('|')[+S.app]);
+  $('wR').setAttribute('aria-pressed',!S.app);$('wA').setAttribute('aria-pressed',S.app)}
+function draw(anim){
+  timers.forEach(clearTimeout);timers=[];
+  const q=R[S.i],ok=S.won;
+  for(let k=0;k<6;k++)cls('f'+k,!(k<S.i||k===S.i&&ok));
+  const two=S.i>4||S.i===4&&ok;$('ck1').style.transform=two?'translateX(-48px)':'';
+  const bad=S.i===2&&!ok;cls('stranger',!bad);$('door').style.display=bad?'none':'';
+  const sm=S.i===5&&!ok;cls('smoke',!sm);$('fire').style.opacity=sm?0:1;
+  const pile=ok?0:S.i===0?0:Math.min(5,S.i+1);
+  for(let k=0;k<5;k++){const f=()=>cls('s'+k,k>=pile);ok&&anim?timers.push(setTimeout(f,300+k*260)):f()}
+  for(let k=0;k<9;k++){cls('g'+k,k>=q.n);
+    if(ok&&k<q.n&&anim)timers.push(setTimeout(()=>feed(k,true),500+k*190));else feed(k,ok&&k<q.n)}
+  $('step').textContent=S.end?'Closing time':`Problem ${S.i+1} of ${R.length}`;
+  $('ttl').textContent=S.end?'Every table was served':q.t;
+  $('story').textContent=S.end?'Switch between restaurant words and app words to see what you built.':(S.i?'':'You run everything behind the wall. Guests only see the dining room. ')+q.s;
+  $('opts').hidden=ok;$('done').hidden=!ok;$('msg').hidden=ok;
+  $('opts').innerHTML=q.o.map((o,k)=>`<button id="o${k}" data-k="${k}" ${S.miss.includes(k)?'disabled':''}>${o[0]}</button>`).join('');
+  $('msg').textContent=S.miss.length?q.o[S.miss.at(-1)][1]+' Try another.':'';
+  if(S.end){$('dT').textContent='That is backend engineering';
+    $('d1').textContent=`You solved six problems, ${S.first} on the first try. Only one of them was about the API, which is why backend engineering goes beyond building APIs.`;
+    $('d2').textContent='Like a restaurant’s Chief Operating Officer (COO), a backend engineer keeps every part working together, processes every request, and stays steady at peak hours. When it works, users never notice.';
+    $('next').textContent='Play again'}
+  else{$('dT').textContent=q.h;$('d1').textContent=q.r;$('d2').textContent=q.b;$('next').textContent=S.i<5?'Next problem':'See what you built'}
+  words()}
+$('opts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;
+  if(k===R[S.i].a){S.won=true;if(!S.miss.length)S.first++;draw(true);$('done').focus({preventScroll:true});$('done').scrollIntoView({block:'nearest'})}
+  else{S.miss.push(k);draw()}};
+$('next').onclick=()=>{
+  if(S.end)S={i:0,won:false,miss:[],first:0,app:false,end:false};
+  else if(S.i<5)S={...S,i:S.i+1,won:false,miss:[]};
+  else{S.end=true;S.app=true}
+  draw();scrollTo(0,0)};
+$('wR').onclick=()=>{S.app=false;words()};$('wA').onclick=()=>{S.app=true;words()};
+// Progress is remembered in this browser only.
+const KEY='run-the-kitchen';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&R[d.i]&&Array.isArray(d.miss))S={...S,...d}}catch{}
+document.addEventListener('click',save);
+draw();
+}</script></body></html>
